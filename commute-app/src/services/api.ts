@@ -56,24 +56,19 @@ export function fetchAllTrainStations(): Promise<TrainStation[]> {
   ).then((raw) => raw.map((s) => ({ id: s.id, name: s.name, lat: s.lat, lng: s.lng, county: s.county ?? '' })))
 }
 
-export interface StationTrain {
-  trainNo: string
-  departure: string
-  destination: string
-  delayMin: number
+export interface TrainCounty {
+  name: string
+  count: number
 }
 
-export function fetchStationTimetable(stationId: string): Promise<StationTrain[]> {
-  return get<{ train_no: string; departure: string; destination: string; delay_min: number }[]>(
-    `/api/trains/station/${stationId}`,
-  ).then((raw) =>
-    raw.map((s) => ({
-      trainNo: s.train_no,
-      departure: s.departure,
-      destination: s.destination,
-      delayMin: s.delay_min,
-    })),
-  )
+export function fetchTrainCounties(): Promise<TrainCounty[]> {
+  return get<TrainCounty[]>('/api/trains/counties')
+}
+
+export function fetchStationsByCounty(county: string): Promise<TrainStation[]> {
+  return get<{ id: string; name: string; lat: number; lng: number; county: string }[]>(
+    `/api/trains/counties/${encodeURIComponent(county)}/stations`,
+  ).then((raw) => raw.map((s) => ({ id: s.id, name: s.name, lat: s.lat, lng: s.lng, county: s.county ?? '' })))
 }
 
 export function fetchWeather(lat: number, lng: number): Promise<WeatherData> {

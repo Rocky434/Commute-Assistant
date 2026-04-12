@@ -58,6 +58,29 @@ async def all_stations(client=Depends(get_client)):
     return stations
 
 
+class CountyOut(BaseModel):
+    name: str
+    count: int
+
+
+@router.get("/counties", response_model=list[CountyOut])
+async def list_counties(client=Depends(get_client)):
+    """Counties with station counts, ordered north to south."""
+    try:
+        return await trains_service.get_counties(client)
+    except Exception:
+        raise HTTPException(status_code=503, detail="Station data temporarily unavailable")
+
+
+@router.get("/counties/{county}/stations", response_model=list[TrainStationOut])
+async def stations_by_county(county: str, client=Depends(get_client)):
+    """Stations in a specific county."""
+    try:
+        return await trains_service.get_stations_by_county(client, county)
+    except Exception:
+        raise HTTPException(status_code=503, detail="Station data temporarily unavailable")
+
+
 class StationTrainOut(BaseModel):
     train_no: str
     departure: str

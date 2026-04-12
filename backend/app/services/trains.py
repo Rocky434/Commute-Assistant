@@ -2,6 +2,7 @@
 
 import logging
 import math
+import re
 from datetime import datetime, timezone, timedelta
 from typing import TypedDict
 
@@ -68,18 +69,21 @@ def _haversine_m(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
 
 
 def _extract_county(address: str) -> str:
-    """Extract county/city name from TDX station address (first 3 chars)."""
+    """Extract county/city name from TDX station address.
+
+    Addresses start with a zip code (3-6 digits) followed by the county name.
+    """
     if not address:
         return "其他"
-    # TDX addresses start with county name, e.g. "臺北市中正區..."
-    prefix = address[:3]
+    clean = re.sub(r"^\d+", "", address)
+    prefix = clean[:3]
     known = {
         "臺北市", "台北市", "新北市", "基隆市", "桃園市", "新竹市", "新竹縣",
         "苗栗縣", "臺中市", "台中市", "彰化縣", "南投縣", "雲林縣", "嘉義市",
         "嘉義縣", "臺南市", "台南市", "高雄市", "屏東縣", "宜蘭縣", "花蓮縣",
         "臺東縣", "台東縣",
     }
-    return prefix if prefix in known else address[:3]
+    return prefix if prefix in known else "其他"
 
 
 async def _fetch_stations(client: httpx.AsyncClient) -> list[StationDict]:
@@ -130,6 +134,48 @@ async def get_nearest_station(
 ) -> StationDict:
     stations = await get_all_stations(client)
     return min(stations, key=lambda s: _haversine_m(lat, lng, s["lat"], s["lng"]))
+
+
+# County ordering (north → south, then east coast)
+COUNTY_ORDER = [
+    "基隆市", "臺北市", "台北市", "新北市", "桃園市",
+    "新竹市", "新竹縣", "苗栗縣", "臺中市", "台中市",
+    "彰化縣", "南投縣", "雲林縣", "嘉義市", "嘉義縣",
+    "臺南市", "台南市", "高雄市", "屏東縣",
+    "宜蘭縣", "花蓮縣", "臺東縣", "台東縣",
+]
+
+
+class CountyDict(TypedDict):
+    name: str
+    count: int
+
+
+async def get_counties(client: httpx.AsyncClient) -> list[CountyDict]:
+    """Return counties with station counts, ordered north → south."""
+    stations = await get_all_stations(client)
+    counts: dict[str, int] = {}
+    for s in stations:
+        c = s["county"]
+        counts[c] = counts.get(c, 0) + 1
+
+    ordered: list[CountyDict] = []
+    seen: set[str] = set()
+    for c in COUNTY_ORDER:
+        if c in counts and c not in seen:
+            seen.add(c)
+            ordered.append(CountyDict(name=c, count=counts[c]))
+    for c, n in counts.items():
+        if c not in seen:
+            ordered.append(CountyDict(name=c, count=n))
+    return ordered
+
+
+async def get_stations_by_county(
+    client: httpx.AsyncClient, county: str
+) -> list[StationDict]:
+    stations = await get_all_stations(client)
+    return [s for s in stations if s["county"] == county]
 
 
 # ---------------------------------------------------------------------------
