@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { GoogleMap, InfoWindow } from '@react-google-maps/api'
 import type { YoubikeStation } from '../../types/youbike'
 import { useYoubikeStations } from '../../hooks/useYoubikeStations'
-import { useGeolocation } from '../../hooks/useGeolocation'
 import { useYoubikeMarkers } from '../Map/useYoubikeMarkers'
 import { haversineDistance } from '../Map/markerUtils'
 
@@ -17,11 +16,12 @@ interface Bounds { north: number; south: number; east: number; west: number }
 
 interface Props {
   legMode: 'rent' | 'return'
+  userLocation?: { lat: number; lng: number } | null
   onSelect: (station: YoubikeStation) => void
   onClose: () => void
 }
 
-export function StationPicker({ legMode, onSelect, onClose }: Props) {
+export function StationPicker({ legMode, userLocation, onSelect, onClose }: Props) {
   const [tab, setTab] = useState<'map' | 'list'>('map')
   const [map, setMap] = useState<google.maps.Map | null>(null)
   const [selectedStation, setSelectedStation] = useState<YoubikeStation | null>(null)
@@ -29,17 +29,10 @@ export function StationPicker({ legMode, onSelect, onClose }: Props) {
   const [query, setQuery] = useState('')
   const [bounds, setBounds] = useState<Bounds | null>(null)
 
-  const { location } = useGeolocation()
   const { stations: allStations } = useYoubikeStations({})
 
-  // Pan to user location once
-  const hasCenteredRef = useRef(false)
-  useEffect(() => {
-    if (map && location && !hasCenteredRef.current) {
-      map.panTo(location)
-      hasCenteredRef.current = true
-    }
-  }, [map, location])
+  // Use user location as initial center if available
+  const initialCenter = useRef(userLocation ?? DEFAULT_CENTER)
 
   const handleIdle = useCallback(() => {
     if (!map) return
@@ -70,30 +63,31 @@ export function StationPicker({ legMode, onSelect, onClose }: Props) {
     onMarkerClick: handleMarkerClick,
   })
 
-  // For list tab: filter by search query, sort by distance
+  // For list tab: filter by search query, sort by distance to user
   const listStations = useMemo(() => {
+    const loc = userLocation ?? null
     const base = query.trim()
       ? allStations.filter((s) => s.name.toLowerCase().includes(query.toLowerCase()))
       : allStations.slice().sort((a, b) =>
-          location ? haversineDistance(location, a) - haversineDistance(location, b) : 0,
+          loc ? haversineDistance(loc, a) - haversineDistance(loc, b) : 0,
         )
     return base.slice(0, 60)
-  }, [allStations, query, location])
+  }, [allStations, query, userLocation])
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl h-[80vh] flex flex-col overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-3 border-b">
-          <span className="font-semibold text-gray-800">選擇 YouBike 站點</span>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-800 text-xl leading-none">×</button>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
+      <div className="bg-surface-800 border border-surface-600 rounded-xl shadow-2xl w-full max-w-2xl h-[80vh] flex flex-col overflow-hidden">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-surface-600">
+          <span className="font-semibold text-gray-200">選擇 YouBike 站點</span>
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-300 text-xl leading-none transition-colors">×</button>
         </div>
 
-        <div className="flex border-b text-sm font-medium">
+        <div className="flex border-b border-surface-600 text-sm font-medium">
           {(['map', 'list'] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
-              className={`px-6 py-2 ${tab === t ? 'border-b-2 border-green-500 text-green-600' : 'text-gray-500'}`}
+              className={`px-6 py-2 transition-colors ${tab === t ? 'border-b-2 border-accent-green text-accent-green' : 'text-gray-500 hover:text-gray-300'}`}
             >
               {t === 'map' ? '地圖' : '列表'}
             </button>
@@ -104,8 +98,8 @@ export function StationPicker({ legMode, onSelect, onClose }: Props) {
           <div className="flex-1 relative">
             <GoogleMap
               mapContainerClassName="h-full w-full"
-              center={DEFAULT_CENTER}
-              zoom={15}
+              center={initialCenter.current}
+              zoom={16}
               options={MAP_OPTIONS}
               onLoad={setMap}
               onUnmount={() => setMap(null)}
@@ -118,7 +112,7 @@ export function StationPicker({ legMode, onSelect, onClose }: Props) {
                     <p>🚲 {selectedStation.bikes} 可借　🅿️ {selectedStation.slots} 可還</p>
                     <button
                       onClick={() => { onSelect(selectedStation); onClose() }}
-                      className="mt-2 w-full bg-green-500 text-white rounded px-3 py-1 text-xs"
+                      className="mt-2 w-full bg-accent-green text-surface-900 font-medium rounded px-3 py-1 text-xs"
                     >
                       選擇此站
                     </button>
@@ -131,30 +125,30 @@ export function StationPicker({ legMode, onSelect, onClose }: Props) {
 
         {tab === 'list' && (
           <div className="flex-1 flex flex-col overflow-hidden">
-            <div className="px-4 py-2 border-b">
+            <div className="px-4 py-2 border-b border-surface-600">
               <input
                 type="text"
                 placeholder="搜尋站點名稱..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                className="w-full border rounded px-3 py-1.5 text-sm outline-none focus:ring-1 focus:ring-green-400"
+                className="w-full bg-surface-700 border border-surface-600 rounded px-3 py-1.5 text-sm text-gray-200 placeholder-gray-500 outline-none focus:ring-1 focus:ring-accent-green focus:border-accent-green transition-colors"
               />
             </div>
-            <ul className="flex-1 overflow-y-auto divide-y">
+            <ul className="flex-1 overflow-y-auto divide-y divide-surface-600">
               {listStations.map((s) => {
-                const dist = location ? Math.round(haversineDistance(location, s)) : null
+                const dist = userLocation ? Math.round(haversineDistance(userLocation, s)) : null
                 return (
                   <li key={s.id}>
                     <button
                       onClick={() => { onSelect(s); onClose() }}
-                      className="w-full text-left px-4 py-3 hover:bg-gray-50 flex justify-between items-center"
+                      className="w-full text-left px-4 py-3 hover:bg-surface-700 flex justify-between items-center transition-colors"
                     >
                       <div>
-                        <p className="text-sm font-medium text-gray-800">{s.name}</p>
+                        <p className="text-sm font-medium text-gray-200">{s.name}</p>
                         <p className="text-xs text-gray-500 mt-0.5">🚲 {s.bikes} 可借　🅿️ {s.slots} 可還</p>
                       </div>
                       {dist !== null && (
-                        <span className="text-xs text-gray-400 ml-2 shrink-0">
+                        <span className="text-xs text-gray-600 ml-2 shrink-0">
                           {dist >= 1000 ? `${(dist / 1000).toFixed(1)} km` : `${dist} m`}
                         </span>
                       )}
@@ -163,7 +157,7 @@ export function StationPicker({ legMode, onSelect, onClose }: Props) {
                 )
               })}
               {listStations.length === 0 && (
-                <li className="px-4 py-8 text-center text-gray-400 text-sm">找不到符合的站點</li>
+                <li className="px-4 py-8 text-center text-gray-500 text-sm">找不到符合的站點</li>
               )}
             </ul>
           </div>

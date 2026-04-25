@@ -21,8 +21,10 @@ function deriveWeatherCoords(
 
 interface RouteStore {
   // --- View navigation ---
-  currentView: 'manager' | 'dashboard'
-  setCurrentView: (v: 'manager' | 'dashboard') => void
+  currentView: 'home' | 'edit'
+  setCurrentView: (v: 'home' | 'edit') => void
+  editingRouteId: string | null
+  setEditingRoute: (id: string | null) => void
 
   // --- Runtime location (not persisted) ---
   userLocation: Location | null
@@ -47,8 +49,10 @@ interface RouteStore {
 export const useRouteStore = create<RouteStore>()(
   persist(
     (set) => ({
-      currentView: 'manager',
+      currentView: 'home',
       setCurrentView: (currentView) => set({ currentView }),
+      editingRouteId: null,
+      setEditingRoute: (editingRouteId) => set({ editingRouteId }),
 
       userLocation: null,
       setUserLocation: (userLocation) => set({ userLocation }),

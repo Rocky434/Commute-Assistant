@@ -29,8 +29,8 @@ export function WeatherPanel({ weather }: Props) {
 
   // Precipitation color
   const precipColor = (p: number) => {
-    const alpha = 0.2 + (p / 100) * 0.7
-    return `rgba(59,130,246,${alpha.toFixed(2)})`
+    const alpha = 0.15 + (p / 100) * 0.7
+    return `rgba(56,189,248,${alpha.toFixed(2)})`
   }
 
   // Time labels every 4 hours
@@ -39,13 +39,12 @@ export function WeatherPanel({ weather }: Props) {
     .filter((_, i) => i % 4 === 0)
 
   return (
-    <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
-      <h3 className="text-sm font-semibold text-gray-700 mb-3">🌤️ 今日天氣</h3>
+    <div className="bg-surface-800 border border-surface-600 rounded-xl p-4">
+      <h3 className="text-sm font-semibold text-gray-300 mb-3">🌤️ 今日天氣</h3>
 
       {/* Temperature line chart */}
       <p className="text-xs text-gray-500 mb-1">氣溫 (°C)</p>
       <div className="relative mb-1" style={{ height: '60px' }}>
-        {/* Shapes-only SVG — stretches freely */}
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="absolute inset-0 w-full h-full"
@@ -53,15 +52,14 @@ export function WeatherPanel({ weather }: Props) {
         >
           <defs>
             <linearGradient id="tempGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#f97316" stopOpacity="0.3" />
-              <stop offset="100%" stopColor="#f97316" stopOpacity="0.0" />
+              <stop offset="0%" stopColor="#fb923c" stopOpacity="0.3" />
+              <stop offset="100%" stopColor="#fb923c" stopOpacity="0.0" />
             </linearGradient>
           </defs>
           <polygon points={areaPoints} fill="url(#tempGrad)" />
-          <polyline points={linePoints} fill="none" stroke="#f97316" strokeWidth="1.5" strokeLinejoin="round" />
+          <polyline points={linePoints} fill="none" stroke="#fb923c" strokeWidth="1.5" strokeLinejoin="round" />
         </svg>
 
-        {/* HTML text labels — no distortion */}
         {hours.map((h, i) => {
           const isMax = h.temperature === maxT
           const isMin = h.temperature === minT
@@ -71,7 +69,7 @@ export function WeatherPanel({ weather }: Props) {
           return (
             <span
               key={i}
-              className={`absolute text-[10px] font-medium -translate-x-1/2 ${isMax ? 'text-orange-500 -translate-y-full' : 'text-sky-600 translate-y-0'}`}
+              className={`absolute text-[10px] font-medium -translate-x-1/2 ${isMax ? 'text-accent-orange -translate-y-full' : 'text-accent-cyan translate-y-0'}`}
               style={{ left: leftPct, top: topPct }}
             >
               {h.temperature.toFixed(0)}°
@@ -83,7 +81,6 @@ export function WeatherPanel({ weather }: Props) {
       {/* Precipitation bar chart */}
       <p className="text-xs text-gray-500 mb-1">降雨機率 (%)</p>
       <div className="relative mb-1" style={{ height: '44px' }}>
-        {/* CSS flex bars */}
         <div className="flex items-end gap-px w-full h-full">
           {hours.map((h, i) => (
             <div
@@ -97,7 +94,6 @@ export function WeatherPanel({ weather }: Props) {
           ))}
         </div>
 
-        {/* Labels for high precip values */}
         {hours.map((h, i) => {
           if (h.precipProb < 30) return null
           const leftPct = `${((i + 0.5) / n) * 100}%`
@@ -105,7 +101,7 @@ export function WeatherPanel({ weather }: Props) {
           return (
             <span
               key={i}
-              className="absolute text-[9px] text-blue-700 -translate-x-1/2"
+              className="absolute text-[9px] text-accent-cyan -translate-x-1/2"
               style={{ left: leftPct, bottom: `${barPct + 2}%` }}
             >
               {h.precipProb}
@@ -115,7 +111,7 @@ export function WeatherPanel({ weather }: Props) {
       </div>
 
       {/* Time axis */}
-      <div className="flex justify-between text-[10px] text-gray-400 mt-1">
+      <div className="flex justify-between text-[10px] text-gray-600 mt-1">
         {labelHours.map(({ label, i }) => (
           <span key={i}>{label}</span>
         ))}

@@ -32,7 +32,7 @@ export function RouteCard({ route }: Props) {
 
   function openDashboard() {
     setActiveRoute(route.id)
-    setCurrentView('dashboard')
+    setCurrentView('edit')
   }
 
   return (
