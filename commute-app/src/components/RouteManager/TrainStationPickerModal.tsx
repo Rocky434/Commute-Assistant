@@ -5,6 +5,7 @@ import {
   fetchStationsByCounty,
   type TrainCounty,
 } from '../../services/api'
+import { Modal } from '../Modal'
 
 type Direction = 'northbound' | 'southbound'
 
@@ -60,90 +61,124 @@ export function TrainStationPickerModal({
   }, [])
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-      <div className="bg-surface-800 border border-surface-600 rounded-xl shadow-2xl w-full max-w-md flex flex-col overflow-hidden max-h-[80vh]">
+    <Modal onClose={onClose} panelClassName="max-w-md max-h-[80vh]">
+      <>
         {/* Header */}
-        <div className="flex items-center gap-2 px-4 py-3 border-b border-surface-600">
+        <div className="flex items-center gap-2 px-4 py-2 bg-ink text-paper">
           {selectedCounty && (
-            <button onClick={goBack} className="text-gray-500 hover:text-accent-cyan text-sm mr-1 transition-colors">←</button>
+            <button
+              onClick={goBack}
+              className="font-display italic text-paper hover:text-vermillion transition-colors leading-none mr-1"
+            >
+              ←
+            </button>
           )}
-          <span className="font-semibold text-gray-200 flex-1">
+          <span className="font-display italic font-bold text-cobalt bg-paper px-2 py-0.5 leading-none text-sm">鐵</span>
+          <span className="font-mono text-[11px] uppercase tracking-widest flex-1 truncate">
             {selectedCounty ?? title}
           </span>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-300 text-xl leading-none transition-colors">×</button>
+          <button onClick={onClose} className="font-mono text-sm hover:text-vermillion transition-colors leading-none px-1">×</button>
         </div>
 
-        {/* Loading */}
         {(loadingCounties || loadingStations) && (
-          <div className="flex-1 flex items-center justify-center py-12 text-gray-500 text-sm">
-            載入中…
+          <div className="flex-1 flex items-center justify-center py-12">
+            <span className="font-mono text-[11px] uppercase tracking-widest text-ink-dim flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-vermillion animate-pulse-dot" />
+              loading…
+            </span>
           </div>
         )}
 
-        {/* Step 1: County grid */}
+        {/* Step 1 — county grid */}
         {!loadingCounties && !selectedCounty && (
           <div className="flex-1 overflow-y-auto p-4">
             {nearbyStation && (
               <button
                 onClick={() => { onSelect(nearbyStation); onClose() }}
-                className="w-full flex items-center gap-3 px-4 py-3 mb-4 rounded-lg border border-accent-cyan/30 bg-accent-cyan/5 hover:bg-accent-cyan/10 transition-colors"
+                className="w-full flex items-center gap-3 px-4 py-3 mb-4 border border-vermillion/40 bg-vermillion/5 hover:bg-vermillion/10 transition-colors group"
               >
-                <span className="text-lg">📍</span>
+                <span className="stamp w-9 h-9 text-vermillion text-[9px] leading-none flex-col gap-0">
+                  <span>近</span>
+                </span>
                 <div className="text-left flex-1 min-w-0">
-                  <p className="text-sm font-medium text-accent-cyan truncate">{nearbyStation.name}</p>
-                  <p className="text-xs text-gray-500">最近的車站</p>
+                  <p className="eyebrow text-vermillion mb-0.5">Nearest · 最近車站</p>
+                  <p className="font-display font-semibold text-ink truncate"
+                     style={{ fontVariationSettings: "'opsz' 144" }}>
+                    {nearbyStation.name}
+                  </p>
                 </div>
-                <span className="text-accent-cyan/60 text-sm">→</span>
+                <span className="font-display italic text-vermillion text-xl">→</span>
               </button>
             )}
 
-            <div className="grid grid-cols-3 gap-2">
-              {counties.map(({ name, count }) => (
-                <button
-                  key={name}
-                  onClick={() => setSelectedCounty(name)}
-                  className={`flex flex-col items-center justify-center px-2 py-3 rounded-lg border transition-colors ${
-                    name === nearbyCounty
-                      ? 'border-accent-cyan/40 bg-accent-cyan/5 hover:bg-accent-cyan/10'
-                      : 'border-surface-600 bg-surface-700 hover:bg-surface-600 hover:border-gray-500'
-                  }`}
-                >
-                  <span className="text-sm font-medium text-gray-200">{name}</span>
-                  <span className="text-xs text-gray-500 mt-0.5">{count} 站</span>
-                </button>
-              ))}
+            <p className="eyebrow mb-2">By County · 依縣市選擇</p>
+            <div className="grid grid-cols-3 gap-1.5">
+              {counties.map(({ name, count }) => {
+                const isNearby = name === nearbyCounty
+                return (
+                  <button
+                    key={name}
+                    onClick={() => setSelectedCounty(name)}
+                    className={`flex flex-col items-center justify-center px-2 py-3 border transition-colors group ${
+                      isNearby
+                        ? 'border-vermillion text-vermillion bg-vermillion/5 hover:bg-vermillion hover:text-paper'
+                        : 'border-rule-soft hover:border-ink hover:bg-ink hover:text-paper'
+                    }`}
+                  >
+                    <span className="font-display font-semibold text-base leading-tight"
+                          style={{ fontVariationSettings: "'opsz' 144" }}>
+                      {name}
+                    </span>
+                    <span className="font-mono text-[9px] uppercase tracking-widest opacity-70 mt-0.5 tabular-nums">
+                      {count} stns
+                    </span>
+                  </button>
+                )
+              })}
             </div>
           </div>
         )}
 
-        {/* Step 2: Station list */}
+        {/* Step 2 — station list */}
         {!loadingStations && selectedCounty && (
           <div className="flex-1 overflow-y-auto">
             {filteredStations.length === 0 ? (
-              <p className="text-center text-gray-500 text-sm py-8">此縣市沒有符合方向的車站</p>
+              <div className="text-center py-12">
+                <p className="font-display italic text-ink-dim text-lg">此縣市沒有符合方向的車站</p>
+              </div>
             ) : (
-              <div className="divide-y divide-surface-600">
+              <ul className="divide-y divide-rule-soft">
                 {filteredStations.map((s) => {
                   const isNearby = s.id === nearbyStation?.id
                   return (
-                    <button
-                      key={s.id}
-                      onClick={() => { onSelect(s); onClose() }}
-                      className="w-full flex items-center gap-3 px-4 py-3 hover:bg-surface-700 transition-colors text-left"
-                    >
-                      {isNearby && <span className="text-sm shrink-0">📍</span>}
-                      <span className={`text-sm flex-1 ${isNearby ? 'font-medium text-accent-cyan' : 'text-gray-200'}`}>
-                        {s.name}
-                      </span>
-                      {isNearby && <span className="text-xs text-accent-cyan/60">最近</span>}
-                    </button>
+                    <li key={s.id}>
+                      <button
+                        onClick={() => { onSelect(s); onClose() }}
+                        className="w-full flex items-center gap-3 px-4 py-3 hover:bg-paper-deep transition-colors text-left group"
+                      >
+                        {isNearby && (
+                          <span className="stamp w-7 h-7 text-vermillion text-[9px] leading-none shrink-0">近</span>
+                        )}
+                        <span className={`font-display flex-1 min-w-0 truncate ${
+                          isNearby ? 'font-bold text-vermillion' : 'font-semibold text-ink group-hover:text-vermillion'
+                        }`} style={{ fontVariationSettings: "'opsz' 144" }}>
+                          {s.name}
+                        </span>
+                        {isNearby && (
+                          <span className="font-mono text-[10px] uppercase tracking-widest text-vermillion shrink-0">
+                            nearest
+                          </span>
+                        )}
+                        <span className="font-display italic text-ink-dim group-hover:text-vermillion text-lg">→</span>
+                      </button>
+                    </li>
                   )
                 })}
-              </div>
+              </ul>
             )}
           </div>
         )}
-      </div>
-    </div>
+      </>
+    </Modal>
   )
 }

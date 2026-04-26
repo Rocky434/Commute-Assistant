@@ -6,13 +6,15 @@ import { TrainLegSummary } from './TrainLegSummary'
 
 interface Props {
   route: CommuteRoute
+  index: number
 }
 
-export function RouteSummaryCard({ route }: Props) {
+export function RouteSummaryCard({ route, index }: Props) {
   const setCurrentView = useRouteStore((s) => s.setCurrentView)
   const setEditingRoute = useRouteStore((s) => s.setEditingRoute)
   const deleteRoute = useRouteStore((s) => s.deleteRoute)
   const [expanded, setExpanded] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
 
   function openEdit() {
     setEditingRoute(route.id)
@@ -20,51 +22,148 @@ export function RouteSummaryCard({ route }: Props) {
   }
 
   const hasLegs = route.legs.length > 0
+  const youbikeCount = route.legs.filter((l) => l.kind === 'youbike').length
+  const trainCount = route.legs.filter((l) => l.kind === 'train').length
 
   return (
-    <div className="bg-surface-800 border border-surface-600 rounded-xl overflow-hidden">
-      {/* Header */}
-      <button
-        onClick={() => hasLegs && setExpanded((v) => !v)}
-        className={`w-full flex items-center gap-3 px-4 py-3 text-left ${hasLegs ? 'hover:bg-surface-700' : ''} transition-colors`}
-      >
-        <span className={`text-sm text-gray-500 transition-transform ${expanded ? 'rotate-90' : ''}`}>▶</span>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-gray-100 truncate">{route.name}</p>
-          <p className="text-xs text-gray-500">
-            {route.legs.length === 0
-              ? '尚未設定路段'
-              : route.legs.map((l) => (l.kind === 'youbike' ? '🚲' : '🚆')).join(' → ')}
-          </p>
+    <article className="bg-paper-deep border border-rule shadow-card relative">
+      {/* Top index strip — like a ticket header */}
+      <div className="flex items-center gap-3 px-4 py-1.5 bg-ink text-paper">
+        <span className="font-mono text-[10px] uppercase tracking-widest opacity-70">
+          Route № {String(index + 1).padStart(2, '0')}
+        </span>
+        <span className="flex-1 h-px bg-paper/15" />
+        <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest">
+          {youbikeCount > 0 && (
+            <span className="flex items-center gap-1 text-paper">
+              <span className="text-pine">●</span>
+              {youbikeCount}× bike
+            </span>
+          )}
+          {trainCount > 0 && (
+            <span className="flex items-center gap-1 text-paper">
+              <span className="text-cobalt">●</span>
+              {trainCount}× rail
+            </span>
+          )}
+          {!hasLegs && <span className="opacity-60">empty</span>}
         </div>
-        <div className="flex gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+      </div>
+
+      {/* Body */}
+      <div className="flex items-stretch">
+        <button
+          onClick={() => hasLegs && setExpanded((v) => !v)}
+          className="flex-1 text-left px-4 py-4 group min-w-0"
+        >
+          {/* Route title */}
+          <h3 className="font-display font-bold text-ink leading-[0.95] tracking-tight"
+              style={{ fontSize: 'clamp(22px, 5.4vw, 28px)', fontVariationSettings: "'opsz' 144, 'SOFT' 30" }}>
+            {route.name}
+          </h3>
+
+          {/* Leg ticker preview */}
+          {hasLegs ? (
+            <div className="mt-2.5 flex items-center gap-1.5 flex-wrap text-[12px] font-mono">
+              {route.legs.map((l, i) => (
+                <span key={l.id} className="flex items-center gap-1.5">
+                  <LegChip leg={l} />
+                  {i < route.legs.length - 1 && (
+                    <span className="text-ink-ghost">→</span>
+                  )}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-1.5 text-[12px] font-mono uppercase tracking-widest text-ink-dim italic">
+              尚未設定路段
+            </p>
+          )}
+
+          {hasLegs && (
+            <p className="mt-2 text-[10px] font-mono uppercase tracking-widest text-ink-dim flex items-center gap-1.5">
+              <span className={`transition-transform ${expanded ? 'rotate-90' : ''}`}>▸</span>
+              {expanded ? '收合即時資訊' : '查看即時資訊'}
+            </p>
+          )}
+        </button>
+
+        {/* Perforated edge with action stub */}
+        <div className="perf-edge w-2 shrink-0" />
+
+        <div className="flex flex-col items-stretch border-l border-rule-soft shrink-0 w-20">
           <button
             onClick={openEdit}
-            className="text-xs bg-accent-cyan/15 text-accent-cyan px-3 py-1 rounded-full hover:bg-accent-cyan/25 transition-colors"
+            className="flex-1 px-4 py-3 text-[10px] font-mono uppercase tracking-widest text-ink hover:bg-ink hover:text-paper transition-colors"
+            title="編輯"
           >
-            編輯
+            Edit ›
           </button>
-          <button
-            onClick={() => deleteRoute(route.id)}
-            className="text-xs text-gray-600 hover:text-accent-red px-2 py-1 transition-colors"
-          >
-            刪除
-          </button>
-        </div>
-      </button>
-
-      {/* Expanded summary */}
-      {expanded && hasLegs && (
-        <div className="border-t border-surface-600 divide-y divide-surface-600">
-          {route.legs.map((leg) =>
-            leg.kind === 'youbike' ? (
-              <YouBikeLegSummary key={leg.id} leg={leg as YouBikeLeg} />
-            ) : (
-              <TrainLegSummary key={leg.id} leg={leg as TrainLeg} />
-            ),
+          <div className="rule-soft" />
+          {!confirmDelete ? (
+            <button
+              onClick={() => setConfirmDelete(true)}
+              className="px-4 py-2 text-[10px] font-mono uppercase tracking-widest text-ink-dim hover:text-vermillion transition-colors"
+              title="刪除"
+            >
+              Drop
+            </button>
+          ) : (
+            <div className="flex flex-col">
+              <button
+                onClick={() => deleteRoute(route.id)}
+                className="px-4 py-1.5 text-[10px] font-mono uppercase tracking-widest text-paper bg-vermillion hover:bg-vermillion-deep transition-colors"
+              >
+                Confirm
+              </button>
+              <button
+                onClick={() => setConfirmDelete(false)}
+                className="px-4 py-1 text-[10px] font-mono text-ink-dim hover:text-ink transition-colors"
+              >
+                cancel
+              </button>
+            </div>
           )}
         </div>
+      </div>
+
+      {/* Expanded live data */}
+      {expanded && hasLegs && (
+        <div className="border-t border-rule-soft animate-slide-in">
+          {route.legs.map((leg, i) => (
+            <div key={leg.id} className={i > 0 ? 'border-t border-rule-soft' : ''}>
+              {leg.kind === 'youbike' ? (
+                <YouBikeLegSummary leg={leg as YouBikeLeg} />
+              ) : (
+                <TrainLegSummary leg={leg as TrainLeg} />
+              )}
+            </div>
+          ))}
+        </div>
       )}
-    </div>
+    </article>
+  )
+}
+
+function LegChip({ leg }: { leg: YouBikeLeg | TrainLeg }) {
+  if (leg.kind === 'youbike') {
+    const yb = leg as YouBikeLeg
+    return (
+      <span className="inline-flex items-center gap-1 text-pine">
+        <span className="font-display italic">{yb.legMode === 'rent' ? '借' : '還'}</span>
+        <span className="text-ink truncate max-w-[8rem]">
+          {yb.stationName ?? '—'}
+        </span>
+      </span>
+    )
+  }
+  const tr = leg as TrainLeg
+  return (
+    <span className="inline-flex items-center gap-1 text-cobalt">
+      <span className="font-display italic">鐵</span>
+      <span className="text-ink truncate max-w-[8rem]">
+        {tr.fromStationName ? `${tr.fromStationName}→${tr.toStationName ?? '?'}` : '—'}
+      </span>
+    </span>
   )
 }

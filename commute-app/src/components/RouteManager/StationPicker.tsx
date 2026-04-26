@@ -4,6 +4,7 @@ import type { YoubikeStation } from '../../types/youbike'
 import { useYoubikeStations } from '../../hooks/useYoubikeStations'
 import { useYoubikeMarkers } from '../Map/useYoubikeMarkers'
 import { haversineDistance } from '../Map/markerUtils'
+import { Modal } from '../Modal'
 
 const DEFAULT_CENTER = { lat: 25.0478, lng: 121.517 }
 const MAP_OPTIONS: google.maps.MapOptions = {
@@ -30,8 +31,6 @@ export function StationPicker({ legMode, userLocation, onSelect, onClose }: Prop
   const [bounds, setBounds] = useState<Bounds | null>(null)
 
   const { stations: allStations } = useYoubikeStations({})
-
-  // Use user location as initial center if available
   const initialCenter = useRef(userLocation ?? DEFAULT_CENTER)
 
   const handleIdle = useCallback(() => {
@@ -43,7 +42,6 @@ export function StationPicker({ legMode, userLocation, onSelect, onClose }: Prop
     setBounds({ north: ne.lat(), south: sw.lat(), east: ne.lng(), west: sw.lng() })
   }, [map])
 
-  // For map tab: only show stations in viewport
   const visibleStations = useMemo(() => {
     if (!bounds) return allStations
     return allStations.filter(
@@ -63,7 +61,6 @@ export function StationPicker({ legMode, userLocation, onSelect, onClose }: Prop
     onMarkerClick: handleMarkerClick,
   })
 
-  // For list tab: filter by search query, sort by distance to user
   const listStations = useMemo(() => {
     const loc = userLocation ?? null
     const base = query.trim()
@@ -75,29 +72,42 @@ export function StationPicker({ legMode, userLocation, onSelect, onClose }: Prop
   }, [allStations, query, userLocation])
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-      <div className="bg-surface-800 border border-surface-600 rounded-xl shadow-2xl w-full max-w-2xl h-[80vh] flex flex-col overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-surface-600">
-          <span className="font-semibold text-gray-200">選擇 YouBike 站點</span>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-300 text-xl leading-none transition-colors">×</button>
+    <Modal onClose={onClose} panelClassName="max-w-2xl h-[80vh]">
+      <>
+        {/* Header */}
+        <div className="flex items-center justify-between px-4 py-2 bg-ink text-paper">
+          <div className="flex items-baseline gap-2">
+            <span className="font-display italic font-bold text-pine bg-paper px-2 py-0.5 leading-none">
+              {legMode === 'rent' ? '借' : '還'}
+            </span>
+            <span className="font-mono text-[11px] uppercase tracking-widest">
+              選擇 YouBike 站點
+            </span>
+          </div>
+          <button onClick={onClose} className="font-mono text-sm hover:text-vermillion transition-colors leading-none px-1">×</button>
         </div>
 
-        <div className="flex border-b border-surface-600 text-sm font-medium">
+        {/* Tabs */}
+        <div className="flex border-b border-rule bg-paper-deep">
           {(['map', 'list'] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
-              className={`px-6 py-2 transition-colors ${tab === t ? 'border-b-2 border-accent-green text-accent-green' : 'text-gray-500 hover:text-gray-300'}`}
+              className={`px-5 py-2 font-mono text-[11px] uppercase tracking-widest transition-colors ${
+                tab === t
+                  ? 'text-ink border-b-2 border-vermillion -mb-px bg-paper'
+                  : 'text-ink-dim hover:text-ink'
+              }`}
             >
-              {t === 'map' ? '地圖' : '列表'}
+              {t === 'map' ? 'Map · 地圖' : 'List · 列表'}
             </button>
           ))}
         </div>
 
         {tab === 'map' && (
-          <div className="flex-1 relative">
+          <div className="flex-1 relative z-0 min-h-0">
             <GoogleMap
-              mapContainerClassName="h-full w-full"
+              mapContainerClassName="absolute inset-0"
               center={initialCenter.current}
               zoom={16}
               options={MAP_OPTIONS}
@@ -107,14 +117,17 @@ export function StationPicker({ legMode, userLocation, onSelect, onClose }: Prop
             >
               {selectedStation && infoPos && (
                 <InfoWindow position={infoPos} onCloseClick={() => setSelectedStation(null)}>
-                  <div className="text-sm">
-                    <p className="font-semibold mb-1">{selectedStation.name}</p>
-                    <p>🚲 {selectedStation.bikes} 可借　🅿️ {selectedStation.slots} 可還</p>
+                  <div className="text-sm" style={{ fontFamily: '"Noto Sans TC", system-ui, sans-serif' }}>
+                    <p className="font-semibold mb-1" style={{ color: '#181311' }}>{selectedStation.name}</p>
+                    <p style={{ color: '#3a322d' }}>
+                      🚲 {selectedStation.bikes} 可借　🅿️ {selectedStation.slots} 可還
+                    </p>
                     <button
                       onClick={() => { onSelect(selectedStation); onClose() }}
-                      className="mt-2 w-full bg-accent-green text-surface-900 font-medium rounded px-3 py-1 text-xs"
+                      className="mt-2 w-full text-xs font-mono uppercase tracking-widest px-3 py-1.5"
+                      style={{ background: '#c83a1f', color: '#f1e8d0' }}
                     >
-                      選擇此站
+                      選擇此站 ›
                     </button>
                   </div>
                 </InfoWindow>
@@ -124,32 +137,37 @@ export function StationPicker({ legMode, userLocation, onSelect, onClose }: Prop
         )}
 
         {tab === 'list' && (
-          <div className="flex-1 flex flex-col overflow-hidden">
-            <div className="px-4 py-2 border-b border-surface-600">
+          <div className="flex-1 flex flex-col overflow-hidden bg-paper">
+            <div className="px-4 py-3 border-b border-rule-soft">
               <input
                 type="text"
-                placeholder="搜尋站點名稱..."
+                placeholder="搜尋站點名稱…"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                className="w-full bg-surface-700 border border-surface-600 rounded px-3 py-1.5 text-sm text-gray-200 placeholder-gray-500 outline-none focus:ring-1 focus:ring-accent-green focus:border-accent-green transition-colors"
+                className="w-full bg-paper-deep border border-rule-soft px-3 py-2 text-sm text-ink placeholder-ink-ghost outline-none focus:border-vermillion font-display"
               />
             </div>
-            <ul className="flex-1 overflow-y-auto divide-y divide-surface-600">
+            <ul className="flex-1 overflow-y-auto divide-y divide-rule-soft">
               {listStations.map((s) => {
                 const dist = userLocation ? Math.round(haversineDistance(userLocation, s)) : null
                 return (
                   <li key={s.id}>
                     <button
                       onClick={() => { onSelect(s); onClose() }}
-                      className="w-full text-left px-4 py-3 hover:bg-surface-700 flex justify-between items-center transition-colors"
+                      className="w-full text-left px-4 py-3 hover:bg-paper-deep flex justify-between items-center transition-colors group"
                     >
-                      <div>
-                        <p className="text-sm font-medium text-gray-200">{s.name}</p>
-                        <p className="text-xs text-gray-500 mt-0.5">🚲 {s.bikes} 可借　🅿️ {s.slots} 可還</p>
+                      <div className="min-w-0">
+                        <p className="font-display font-semibold text-ink group-hover:text-vermillion truncate"
+                           style={{ fontVariationSettings: "'opsz' 144" }}>
+                          {s.name}
+                        </p>
+                        <p className="text-[11px] font-mono text-ink-dim mt-0.5 tabular-nums">
+                          🚲 {s.bikes} 可借　🅿️ {s.slots} 可還
+                        </p>
                       </div>
                       {dist !== null && (
-                        <span className="text-xs text-gray-600 ml-2 shrink-0">
-                          {dist >= 1000 ? `${(dist / 1000).toFixed(1)} km` : `${dist} m`}
+                        <span className="text-[11px] font-mono text-ink-dim tabular-nums shrink-0 ml-3">
+                          {dist >= 1000 ? `${(dist / 1000).toFixed(1)}km` : `${dist}m`}
                         </span>
                       )}
                     </button>
@@ -157,12 +175,14 @@ export function StationPicker({ legMode, userLocation, onSelect, onClose }: Prop
                 )
               })}
               {listStations.length === 0 && (
-                <li className="px-4 py-8 text-center text-gray-500 text-sm">找不到符合的站點</li>
+                <li className="px-4 py-12 text-center">
+                  <p className="font-display italic text-ink-dim text-lg">找不到符合的站點</p>
+                </li>
               )}
             </ul>
           </div>
         )}
-      </div>
-    </div>
+      </>
+    </Modal>
   )
 }

@@ -16,22 +16,35 @@ export default function App() {
 
   if (loadError) {
     return (
-      <div className="flex h-full items-center justify-center text-accent-red text-sm px-6 text-center">
-        Google Maps 載入失敗。請確認 API 金鑰是否正確。
+      <div className="flex h-full items-center justify-center bg-paper px-8">
+        <div className="text-center max-w-sm">
+          <p className="eyebrow text-vermillion mb-2">Error · 03</p>
+          <div className="rule-hard mb-3" />
+          <p className="font-display text-2xl text-ink leading-snug">
+            地圖服務未能裝載
+          </p>
+          <p className="mt-2 text-sm text-ink-soft">
+            請確認 Google Maps API 金鑰設定是否正確。
+          </p>
+        </div>
       </div>
     )
   }
 
   if (!isLoaded) {
     return (
-      <div className="flex h-full items-center justify-center text-gray-500 text-sm">
-        載入中…
+      <div className="flex h-full items-center justify-center bg-paper">
+        <div className="flex items-baseline gap-3">
+          <span className="eyebrow">Loading</span>
+          <span className="font-display italic text-2xl text-ink">準備中…</span>
+          <span className="w-2 h-2 rounded-full bg-vermillion animate-pulse-dot" />
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="flex flex-col h-full bg-surface-900">
+    <div className="flex flex-col h-full bg-paper">
       <AppHeader />
       {currentView === 'home' ? <HomePage /> : <RouteEditPage />}
     </div>

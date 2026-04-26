@@ -18,8 +18,10 @@ interface Params {
  * Manages Google Maps markers imperatively — outside React's render cycle.
  *
  * On each stations update:
- *  - New stations   → create marker + attach click listener
- *  - Changed tier   → setIcon() only (no unmount/remount)
+ *  - New stations    → create marker + attach click listener
+ *  - Orphaned marker → re-attach to current map (handles map remount, e.g.
+ *                       when the picker switches between map / list tabs)
+ *  - Changed tier    → setIcon() only (no unmount/remount)
  *  - Removed station → setMap(null) + delete from ref
  */
 export function useYoubikeMarkers({ map, stations, mode, onMarkerClick }: Params): void {
@@ -33,7 +35,7 @@ export function useYoubikeMarkers({ map, stations, mode, onMarkerClick }: Params
 
     const incoming = new Set(stations.map((s) => s.id))
 
-    // Add or update markers
+    // Add, re-attach, or update markers
     for (const station of stations) {
       const count = mode === 'rent' ? station.bikes : station.slots
       const tier = getAvailabilityTier(count)
@@ -48,9 +50,16 @@ export function useYoubikeMarkers({ map, stations, mode, onMarkerClick }: Params
         })
         marker.addListener('click', () => onClickRef.current(station, marker))
         markersRef.current.set(station.id, { marker, tier })
-      } else if (existing.tier !== tier) {
-        existing.marker.setIcon(getMarkerIcon(tier))
-        existing.tier = tier
+      } else {
+        // After a map unmount/remount (tab switch in the picker), the marker
+        // is still alive but anchored to the destroyed map. Re-anchor it.
+        if (existing.marker.getMap() !== map) {
+          existing.marker.setMap(map)
+        }
+        if (existing.tier !== tier) {
+          existing.marker.setIcon(getMarkerIcon(tier))
+          existing.tier = tier
+        }
       }
     }
 

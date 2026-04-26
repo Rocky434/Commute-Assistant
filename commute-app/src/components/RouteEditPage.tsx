@@ -25,8 +25,11 @@ export function RouteEditPage() {
 
   if (!route) {
     return (
-      <div className="flex-1 flex items-center justify-center text-gray-500">
-        <button onClick={() => setCurrentView('home')} className="text-accent-cyan hover:underline">
+      <div className="flex-1 flex items-center justify-center bg-paper">
+        <button
+          onClick={() => setCurrentView('home')}
+          className="font-display italic text-vermillion text-xl hover:underline underline-offset-4"
+        >
           ← 回首頁
         </button>
       </div>
@@ -41,66 +44,108 @@ export function RouteEditPage() {
   }
 
   return (
-    <div className="flex-1 overflow-y-auto px-4 py-6 max-w-2xl mx-auto w-full">
-      {/* Route name */}
-      <div className="mb-4">
-        {editingName ? (
-          <input
-            ref={inputRef}
-            value={nameInput}
-            onChange={(e) => setNameInput(e.target.value)}
-            onBlur={commitRename}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') commitRename()
-              if (e.key === 'Escape') { setNameInput(route.name); setEditingName(false) }
-            }}
-            autoFocus
-            className="text-lg font-bold border-b-2 border-accent-cyan outline-none bg-transparent w-full text-gray-100"
-          />
-        ) : (
-          <button
-            onClick={() => { setEditingName(true); setNameInput(route.name) }}
-            className="text-lg font-bold text-gray-100 hover:text-accent-cyan transition-colors"
-          >
-            {route.name}
-            <span className="text-xs text-gray-600 ml-2 font-normal">點擊改名</span>
-          </button>
-        )}
-      </div>
-
-      {/* Legs */}
-      <div className="flex flex-col gap-3">
-        {route.legs.length === 0 && (
-          <p className="text-sm text-gray-600 text-center py-6">尚未新增路段，請在下方新增</p>
-        )}
-        {route.legs.map((leg, idx) =>
-          leg.kind === 'youbike' ? (
-            <YouBikeLegCard
-              key={leg.id}
-              routeId={route.id}
-              leg={leg}
-              userLocation={userLocation}
-              onUpdate={(l) => updateLeg(route.id, l)}
-              onDelete={() => deleteLeg(route.id, leg.id)}
-              onMoveUp={() => moveLeg(route.id, leg.id, 'up')}
-              onMoveDown={() => moveLeg(route.id, leg.id, 'down')}
-              isFirst={idx === 0}
-              isLast={idx === route.legs.length - 1}
+    <div className="flex-1 overflow-y-auto">
+      <div className="max-w-2xl mx-auto w-full px-5 py-6">
+        {/* Folio — route title */}
+        <div className="mb-6">
+          <p className="eyebrow mb-1">Folio · 編輯</p>
+          {editingName ? (
+            <input
+              ref={inputRef}
+              value={nameInput}
+              onChange={(e) => setNameInput(e.target.value)}
+              onBlur={commitRename}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') commitRename()
+                if (e.key === 'Escape') { setNameInput(route.name); setEditingName(false) }
+              }}
+              autoFocus
+              className="font-display font-bold text-ink leading-[0.95] tracking-tight bg-transparent w-full outline-none border-b-2 border-vermillion py-1"
+              style={{ fontSize: 'clamp(28px, 6.5vw, 36px)', fontVariationSettings: "'opsz' 144, 'SOFT' 30" }}
             />
           ) : (
-            <TrainLegCard
-              key={leg.id}
-              leg={leg as import('../types/route').TrainLeg}
-              onUpdate={(l: RouteLeg) => updateLeg(route.id, l)}
-              onDelete={() => deleteLeg(route.id, leg.id)}
-              onMoveUp={() => moveLeg(route.id, leg.id, 'up')}
-              onMoveDown={() => moveLeg(route.id, leg.id, 'down')}
-              isFirst={idx === 0}
-              isLast={idx === route.legs.length - 1}
-            />
-          ),
-        )}
+            <button
+              onClick={() => { setEditingName(true); setNameInput(route.name) }}
+              className="text-left group"
+            >
+              <h1 className="font-display font-bold text-ink leading-[0.95] tracking-tight group-hover:text-vermillion transition-colors"
+                  style={{ fontSize: 'clamp(28px, 6.5vw, 36px)', fontVariationSettings: "'opsz' 144, 'SOFT' 30" }}>
+                {route.name}
+                <span className="font-mono text-[10px] uppercase tracking-widest text-ink-dim ml-3 align-middle group-hover:text-vermillion">
+                  ✎ rename
+                </span>
+              </h1>
+            </button>
+          )}
+          <div className="rule-hard mt-2" />
+        </div>
+
+        {/* Legs */}
+        <div className="mb-3 flex items-baseline justify-between">
+          <span className="eyebrow">Legs · 路段順序</span>
+          <span className="font-mono text-[10px] tabular-nums text-ink-dim">
+            {String(route.legs.length).padStart(2, '0')} 段
+          </span>
+        </div>
+
+        <ol className="flex flex-col gap-3 mb-4">
+          {route.legs.length === 0 && (
+            <li className="bg-paper-deep border border-dashed border-rule-soft px-5 py-8 text-center">
+              <p className="font-display italic text-ink text-2xl mb-1">尚未編入路段</p>
+              <p className="text-sm text-ink-soft">從下方選單加入第一段。</p>
+            </li>
+          )}
+          {route.legs.map((leg, idx) => (
+            <li key={leg.id} className="flex gap-2 items-start animate-slide-in" style={{ animationDelay: `${idx * 50}ms` }}>
+              {/* Numeral gutter */}
+              <div className="flex flex-col items-center pt-3 w-7 shrink-0">
+                <span className="font-display italic font-bold text-vermillion text-2xl leading-none">
+                  {idx + 1}
+                </span>
+                {idx < route.legs.length - 1 && (
+                  <span className="flex-1 w-px bg-rule-soft mt-2 mb-1 min-h-4" />
+                )}
+              </div>
+
+              {/* Leg card */}
+              <div className="flex-1 min-w-0">
+                {leg.kind === 'youbike' ? (
+                  <YouBikeLegCard
+                    routeId={route.id}
+                    leg={leg}
+                    userLocation={userLocation}
+                    onUpdate={(l) => updateLeg(route.id, l)}
+                    onDelete={() => deleteLeg(route.id, leg.id)}
+                    onMoveUp={() => moveLeg(route.id, leg.id, 'up')}
+                    onMoveDown={() => moveLeg(route.id, leg.id, 'down')}
+                    isFirst={idx === 0}
+                    isLast={idx === route.legs.length - 1}
+                  />
+                ) : (
+                  <TrainLegCard
+                    leg={leg as import('../types/route').TrainLeg}
+                    onUpdate={(l: RouteLeg) => updateLeg(route.id, l)}
+                    onDelete={() => deleteLeg(route.id, leg.id)}
+                    onMoveUp={() => moveLeg(route.id, leg.id, 'up')}
+                    onMoveDown={() => moveLeg(route.id, leg.id, 'down')}
+                    isFirst={idx === 0}
+                    isLast={idx === route.legs.length - 1}
+                  />
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
+
         <AddLegMenu onAdd={(leg) => addLeg(route.id, leg)} />
+
+        {/* Footer note */}
+        <div className="mt-10 mb-2">
+          <div className="rule-soft mb-2" />
+          <p className="text-[10px] font-mono uppercase tracking-widest text-ink-dim">
+            變更會自動儲存 · auto-saved
+          </p>
+        </div>
       </div>
     </div>
   )

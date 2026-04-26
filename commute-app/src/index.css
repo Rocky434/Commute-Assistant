@@ -8,23 +8,96 @@ html, body, #root {
   padding: 0;
 }
 
+/* Paper grain baked into body background — no overlay element, no fixed
+   attachment, so nothing competes with map canvases / iframes for the
+   compositing layer. */
 body {
-  background-color: #0f1117;
-  color: #e2e8f0;
+  background-color: #f1e8d0;
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(76,52,22,0.045), transparent 40%),
+    radial-gradient(circle at 82% 88%, rgba(76,52,22,0.035), transparent 35%),
+    repeating-linear-gradient(0deg, rgba(70,50,28,0.015) 0 1px, transparent 1px 3px);
+  color: #181311;
   font-family: 'Noto Sans TC', system-ui, sans-serif;
+  font-feature-settings: 'ss01', 'ss02', 'cv11';
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Custom scrollbar for dark theme */
+/* Custom scrollbar — paper themed */
 ::-webkit-scrollbar {
-  width: 6px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #161822;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #3b3f5c;
-  border-radius: 3px;
+  background: #c9bb96;
+  border-radius: 0;
+  border: 2px solid #f1e8d0;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #4b5080;
+  background: #a89b87;
+}
+
+/* ─── Editorial typographic utilities ─── */
+
+@layer components {
+  /* Tracked-out small caps eyebrow label */
+  .eyebrow {
+    @apply text-[10px] font-mono uppercase tracking-widest text-ink-dim;
+  }
+  .eyebrow-ink {
+    @apply text-[10px] font-mono uppercase tracking-widest text-ink;
+  }
+
+  /* Hard horizontal rule with editorial weight */
+  .rule-hard {
+    height: 1px;
+    background-color: #1d1815;
+  }
+  .rule-soft {
+    height: 1px;
+    background-color: #c9bb96;
+  }
+  .rule-double {
+    height: 4px;
+    border-top: 1px solid #1d1815;
+    border-bottom: 1px solid #1d1815;
+  }
+
+  /* Boarding-pass perforated fold edge */
+  .perf-edge {
+    background-image: radial-gradient(circle at 4px 50%, #f1e8d0 3px, transparent 3.5px);
+    background-size: 8px 8px;
+    background-repeat: repeat-y;
+    background-position: 0 4px;
+  }
+
+  /* Display digit for split-flap inspired numerals */
+  .flap-digit {
+    @apply font-display font-bold tabular-nums;
+    font-variation-settings: 'opsz' 144, 'SOFT' 30;
+  }
+
+  /* Vermillion stamp — circular hanko-style */
+  .stamp {
+    @apply inline-flex items-center justify-center rounded-full font-mono font-bold uppercase tracking-wider text-vermillion;
+    border: 1.5px solid currentColor;
+    text-shadow: 0 0 0.4px currentColor;
+  }
+}
+
+/* Selection styling */
+::selection {
+  background: #c83a1f;
+  color: #f1e8d0;
+}
+
+/* Focus ring for accessibility */
+*:focus-visible {
+  outline: 2px solid #c83a1f;
+  outline-offset: 2px;
+  border-radius: 1px;
 }

@@ -16,29 +16,100 @@ export function YouBikeLegSummary({ leg }: Props) {
 
   if (!leg.stationName) {
     return (
-      <div className="px-4 py-2.5 text-xs text-gray-600">🚲 未設定站點</div>
+      <div className="px-4 py-3 flex items-center gap-3">
+        <span className="font-display italic text-pine text-lg leading-none">{leg.legMode === 'rent' ? '借' : '還'}</span>
+        <span className="text-xs text-ink-dim font-mono uppercase tracking-widest">未設定站點</span>
+      </div>
     )
   }
 
+  const isRent = leg.legMode === 'rent'
+  // The "primary" count for this leg's mode
+  const primaryCount = station ? (isRent ? station.bikes : station.slots) : null
+  const secondaryCount = station ? (isRent ? station.slots : station.bikes) : null
+
+  // Status color
+  const statusTone = primaryCount === null
+    ? 'pending'
+    : primaryCount === 0
+      ? 'critical'
+      : primaryCount <= 5
+        ? 'warning'
+        : 'good'
+
+  const statusColor =
+    statusTone === 'good' ? 'text-pine'
+    : statusTone === 'warning' ? 'text-marigold'
+    : statusTone === 'critical' ? 'text-vermillion'
+    : 'text-ink-dim'
+
   return (
-    <div className="flex items-center gap-3 px-4 py-2.5">
-      <span className="text-accent-green shrink-0">🚲</span>
-      <span className="text-sm text-gray-300 flex-1 truncate">
-        {leg.stationName}
-        <span className="text-xs text-gray-500 ml-1">({leg.legMode === 'rent' ? '借車' : '還車'})</span>
-      </span>
-      {station ? (
-        <div className="flex gap-3 text-xs shrink-0">
-          <span className={station.bikes === 0 ? 'text-accent-red font-medium' : 'text-gray-400'}>
-            可借 <span className="font-mono font-bold text-gray-200">{station.bikes}</span>
+    <div className="px-4 py-3">
+      <div className="flex items-stretch gap-3">
+        {/* Mode chip */}
+        <div className="flex flex-col items-center justify-center shrink-0 w-12 bg-paper-deep border border-rule-soft py-2">
+          <span className="font-display italic font-bold text-pine text-2xl leading-none">
+            {isRent ? '借' : '還'}
           </span>
-          <span className={station.slots === 0 ? 'text-accent-red font-medium' : 'text-gray-400'}>
-            可還 <span className="font-mono font-bold text-gray-200">{station.slots}</span>
+          <span className="font-mono text-[8px] uppercase tracking-widest text-ink-dim mt-1">
+            {isRent ? 'rent' : 'return'}
           </span>
         </div>
-      ) : (
-        <span className="text-xs text-gray-600">載入中…</span>
-      )}
+
+        {/* Station name + counts */}
+        <div className="flex-1 min-w-0 flex flex-col">
+          <p className="font-display font-semibold text-ink text-[15px] leading-tight truncate"
+             style={{ fontVariationSettings: "'opsz' 144" }}>
+            {leg.stationName}
+          </p>
+
+          <div className="flex items-baseline gap-4 mt-1">
+            {primaryCount !== null ? (
+              <>
+                <div className="flex items-baseline gap-1.5">
+                  <span className={`font-display font-black tabular-nums leading-none ${statusColor}`}
+                        style={{ fontSize: '36px', fontVariationSettings: "'opsz' 144, 'SOFT' 50" }}>
+                    {primaryCount}
+                  </span>
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-ink-dim">
+                    {isRent ? 'bikes' : 'slots'}
+                  </span>
+                </div>
+
+                <div className="flex items-baseline gap-1.5 self-end pb-0.5">
+                  <span className="text-ink-dim font-mono">/</span>
+                  <span className="font-mono text-ink-soft tabular-nums text-base font-semibold">
+                    {secondaryCount}
+                  </span>
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-ink-dim">
+                    {isRent ? 'slots' : 'bikes'}
+                  </span>
+                </div>
+              </>
+            ) : (
+              <span className="font-mono text-[11px] uppercase tracking-widest text-ink-dim">
+                載入中…
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Status pip */}
+        <div className="self-start">
+          {statusTone === 'critical' && (
+            <span className="stamp w-12 h-12 text-vermillion text-[9px]">售罄</span>
+          )}
+          {statusTone === 'warning' && (
+            <span className="stamp w-12 h-12 text-marigold text-[9px]">少量</span>
+          )}
+          {statusTone === 'good' && (
+            <span className="font-mono text-[10px] uppercase tracking-widest text-pine flex items-center gap-1 mt-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-pine animate-pulse-dot" />
+              ok
+            </span>
+          )}
+        </div>
+      </div>
     </div>
   )
 }

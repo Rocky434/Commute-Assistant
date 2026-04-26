@@ -34,40 +34,48 @@ export function YouBikeLegCard({
     onUpdate({ ...leg, legMode: leg.legMode === 'rent' ? 'return' : 'rent' })
   }
 
+  const isRent = leg.legMode === 'rent'
+
   return (
-    <div className="bg-accent-green/5 border border-accent-green/20 rounded-lg p-3 flex flex-col gap-2">
-      <div className="flex items-center gap-2">
-        <span className="text-accent-green text-lg">🚲</span>
-        <span className="text-sm font-medium text-accent-green flex-1">YouBike 站</span>
+    <div className="bg-paper-deep border border-rule shadow-card overflow-hidden">
+      {/* Header strip */}
+      <div className="flex items-center gap-2 bg-pine text-paper px-3 py-1.5">
+        <span className="font-display italic font-bold text-lg leading-none">{isRent ? '借' : '還'}</span>
+        <span className="font-mono text-[10px] uppercase tracking-widest flex-1">YouBike</span>
         <button
           onClick={toggleMode}
-          className={`text-xs px-2 py-0.5 rounded-full border transition-colors ${
-            leg.legMode === 'rent'
-              ? 'border-accent-green/40 text-accent-green bg-accent-green/10'
-              : 'border-accent-cyan/40 text-accent-cyan bg-accent-cyan/10'
-          }`}
+          className="font-mono text-[10px] uppercase tracking-widest px-2 py-0.5 border border-paper/40 hover:bg-paper hover:text-pine-deep transition-colors"
         >
-          {leg.legMode === 'rent' ? '借車' : '還車'}
+          切換 → {isRent ? '還車' : '借車'}
         </button>
-        <div className="flex gap-1">
-          {!isFirst && (
-            <button onClick={onMoveUp} className="text-gray-600 hover:text-gray-300 px-1 transition-colors" title="上移">↑</button>
-          )}
-          {!isLast && (
-            <button onClick={onMoveDown} className="text-gray-600 hover:text-gray-300 px-1 transition-colors" title="下移">↓</button>
-          )}
-          <button onClick={onDelete} className="text-gray-600 hover:text-accent-red px-1 transition-colors" title="刪除">×</button>
-        </div>
+        <LegControls
+          isFirst={isFirst}
+          isLast={isLast}
+          onMoveUp={onMoveUp}
+          onMoveDown={onMoveDown}
+          onDelete={onDelete}
+          tone="paper"
+        />
       </div>
 
+      {/* Station picker */}
       <button
         onClick={() => setPicking(true)}
-        className="w-full text-left border border-dashed border-accent-green/30 rounded px-3 py-2 text-sm hover:bg-accent-green/5 transition-colors"
+        className="w-full text-left px-4 py-3 hover:bg-paper transition-colors group"
       >
+        <p className="eyebrow mb-1">{isRent ? '借車站點' : '還車站點'}</p>
         {leg.stationName ? (
-          <span className="text-gray-200">{leg.stationName}</span>
+          <p className="font-display font-semibold text-ink text-lg leading-tight"
+             style={{ fontVariationSettings: "'opsz' 144" }}>
+            {leg.stationName}
+            <span className="ml-2 font-mono text-[10px] uppercase tracking-widest text-pine group-hover:text-vermillion">
+              ✎ change
+            </span>
+          </p>
         ) : (
-          <span className="text-gray-600">點擊選擇站點…</span>
+          <p className="font-display italic text-ink-dim text-lg group-hover:text-vermillion">
+            點擊選擇 YouBike 站點 →
+          </p>
         )}
       </button>
 
@@ -79,6 +87,35 @@ export function YouBikeLegCard({
           onClose={() => setPicking(false)}
         />
       )}
+    </div>
+  )
+}
+
+interface LegControlsProps {
+  isFirst: boolean
+  isLast: boolean
+  onMoveUp: () => void
+  onMoveDown: () => void
+  onDelete: () => void
+  tone: 'paper' | 'ink'
+}
+
+function LegControls({ isFirst, isLast, onMoveUp, onMoveDown, onDelete, tone }: LegControlsProps) {
+  const cls = tone === 'paper'
+    ? 'text-paper/60 hover:text-paper'
+    : 'text-ink-dim hover:text-ink'
+  const delCls = tone === 'paper'
+    ? 'text-paper/60 hover:text-paper hover:bg-vermillion-deep'
+    : 'text-ink-dim hover:text-vermillion'
+  return (
+    <div className="flex items-center gap-0.5">
+      {!isFirst && (
+        <button onClick={onMoveUp} className={`px-1.5 py-0.5 transition-colors ${cls}`} title="上移">↑</button>
+      )}
+      {!isLast && (
+        <button onClick={onMoveDown} className={`px-1.5 py-0.5 transition-colors ${cls}`} title="下移">↓</button>
+      )}
+      <button onClick={onDelete} className={`px-1.5 py-0.5 transition-colors ${delCls}`} title="刪除">✕</button>
     </div>
   )
 }
