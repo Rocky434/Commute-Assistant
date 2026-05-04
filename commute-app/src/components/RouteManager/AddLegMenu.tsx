@@ -33,6 +33,25 @@ export function AddLegMenu({ onAdd }: Props) {
     setOpen(false)
   }
 
+  function addBus() {
+    onAdd({
+      kind: 'bus',
+      id: crypto.randomUUID(),
+      city: null,
+      cityName: null,
+      fromStationId: null,
+      fromStationName: null,
+      fromLat: null,
+      fromLng: null,
+      toStationId: null,
+      toStationName: null,
+      toLat: null,
+      toLng: null,
+      routes: [],
+    })
+    setOpen(false)
+  }
+
   return (
     <div className="ml-9">
       {!open ? (
@@ -49,22 +68,30 @@ export function AddLegMenu({ onAdd }: Props) {
             <span>Choose mode</span>
             <button onClick={() => setOpen(false)} className="hover:text-vermillion transition-colors">✕</button>
           </div>
-          <div className="grid grid-cols-2 divide-x divide-rule-soft">
+          <div className="grid grid-cols-3 divide-x divide-rule-soft">
             <button
               onClick={addYoubike}
-              className="px-4 py-4 text-left hover:bg-pine hover:text-paper transition-colors group"
+              className="px-3 py-4 text-left hover:bg-pine hover:text-paper transition-colors group"
             >
               <span className="font-display italic font-bold text-pine group-hover:text-paper text-3xl leading-none">借</span>
-              <p className="mt-1.5 font-display font-semibold text-ink group-hover:text-paper text-base">YouBike 站</p>
+              <p className="mt-1.5 font-display font-semibold text-ink group-hover:text-paper text-base">YouBike</p>
               <p className="text-[10px] font-mono uppercase tracking-widest text-ink-dim group-hover:text-paper/80">borrow / return</p>
             </button>
             <button
               onClick={addTrain}
-              className="px-4 py-4 text-left hover:bg-cobalt hover:text-paper transition-colors group"
+              className="px-3 py-4 text-left hover:bg-cobalt hover:text-paper transition-colors group"
             >
               <span className="font-display italic font-bold text-cobalt group-hover:text-paper text-3xl leading-none">鐵</span>
               <p className="mt-1.5 font-display font-semibold text-ink group-hover:text-paper text-base">台鐵</p>
               <p className="text-[10px] font-mono uppercase tracking-widest text-ink-dim group-hover:text-paper/80">tra · timetable</p>
+            </button>
+            <button
+              onClick={addBus}
+              className="px-3 py-4 text-left hover:bg-marigold hover:text-ink transition-colors group"
+            >
+              <span className="font-display italic font-bold text-marigold group-hover:text-ink text-3xl leading-none">公</span>
+              <p className="mt-1.5 font-display font-semibold text-ink text-base">公車</p>
+              <p className="text-[10px] font-mono uppercase tracking-widest text-ink-dim group-hover:text-ink/80">bus · live eta</p>
             </button>
           </div>
         </div>

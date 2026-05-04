@@ -1,6 +1,7 @@
 import type { YoubikeStation } from '../types/youbike'
 import type { TrainService, TrainStation } from '../types/train'
 import type { WeatherData } from '../types/weather'
+import type { BusCity, BusRouteBetween, BusStation } from '../types/bus'
 
 async function get<T>(path: string, params?: Record<string, string | number>): Promise<T> {
   const url = new URL(path, window.location.origin)
@@ -70,6 +71,66 @@ export function fetchStationsByCounty(county: string): Promise<TrainStation[]> {
     `/api/trains/counties/${encodeURIComponent(county)}/stations`,
   ).then((raw) => raw.map((s) => ({ id: s.id, name: s.name, lat: s.lat, lng: s.lng, county: s.county ?? '' })))
 }
+
+// ---- Bus ----------------------------------------------------------------
+
+export function fetchBusCities(): Promise<BusCity[]> {
+  return get<BusCity[]>('/api/bus/cities')
+}
+
+interface RawStation { station_id: string; name: string; lat: number; lng: number }
+
+export function searchBusStops(city: string, q: string, limit = 50): Promise<BusStation[]> {
+  return get<RawStation[]>('/api/bus/stops', { city, q, limit }).then((raw) =>
+    raw.map((s) => ({ stationId: s.station_id, name: s.name, lat: s.lat, lng: s.lng })),
+  )
+}
+
+export function nearbyBusStops(
+  city: string, lat: number, lng: number, radius = 800,
+): Promise<BusStation[]> {
+  return get<RawStation[]>('/api/bus/stops/nearby', { city, lat, lng, radius }).then((raw) =>
+    raw.map((s) => ({ stationId: s.station_id, name: s.name, lat: s.lat, lng: s.lng })),
+  )
+}
+
+export function fetchAllBusStops(city: string): Promise<BusStation[]> {
+  return get<RawStation[]>('/api/bus/stops/all', { city }).then((raw) =>
+    raw.map((s) => ({ stationId: s.station_id, name: s.name, lat: s.lat, lng: s.lng })),
+  )
+}
+
+interface RawRouteBetween {
+  route_uid: string
+  route_name: string
+  direction: number
+  destination: string
+  board_seq: number
+  alight_seq: number
+  stop_count: number
+  estimate_sec: number | null
+  stop_status: number
+}
+
+export function fetchRoutesBetween(
+  city: string, fromStationId: string, toStationId: string,
+): Promise<BusRouteBetween[]> {
+  return get<RawRouteBetween[]>('/api/bus/routes/between', {
+    city, from: fromStationId, to: toStationId,
+  }).then((raw) => raw.map((r) => ({
+    routeUid: r.route_uid,
+    routeName: r.route_name,
+    direction: r.direction,
+    destination: r.destination,
+    boardSeq: r.board_seq,
+    alightSeq: r.alight_seq,
+    stopCount: r.stop_count,
+    estimateSec: r.estimate_sec,
+    stopStatus: r.stop_status,
+  })))
+}
+
+// ---- Weather ------------------------------------------------------------
 
 export function fetchWeather(lat: number, lng: number): Promise<WeatherData> {
   return get<{ hours: { time: string; temperature: number; precip_prob: number }[] }>(

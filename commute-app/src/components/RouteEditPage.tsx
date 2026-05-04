@@ -4,6 +4,7 @@ import { useGeolocation } from '../hooks/useGeolocation'
 import type { RouteLeg } from '../types/route'
 import { YouBikeLegCard } from './RouteManager/YouBikeLegCard'
 import { TrainLegCard } from './RouteManager/TrainLegCard'
+import { BusLegCard } from './RouteManager/BusLegCard'
 import { AddLegMenu } from './RouteManager/AddLegMenu'
 
 export function RouteEditPage() {
@@ -109,7 +110,7 @@ export function RouteEditPage() {
 
               {/* Leg card */}
               <div className="flex-1 min-w-0">
-                {leg.kind === 'youbike' ? (
+                {leg.kind === 'youbike' && (
                   <YouBikeLegCard
                     routeId={route.id}
                     leg={leg}
@@ -121,9 +122,22 @@ export function RouteEditPage() {
                     isFirst={idx === 0}
                     isLast={idx === route.legs.length - 1}
                   />
-                ) : (
+                )}
+                {leg.kind === 'train' && (
                   <TrainLegCard
-                    leg={leg as import('../types/route').TrainLeg}
+                    leg={leg}
+                    onUpdate={(l: RouteLeg) => updateLeg(route.id, l)}
+                    onDelete={() => deleteLeg(route.id, leg.id)}
+                    onMoveUp={() => moveLeg(route.id, leg.id, 'up')}
+                    onMoveDown={() => moveLeg(route.id, leg.id, 'down')}
+                    isFirst={idx === 0}
+                    isLast={idx === route.legs.length - 1}
+                  />
+                )}
+                {leg.kind === 'bus' && (
+                  <BusLegCard
+                    leg={leg}
+                    userLocation={userLocation}
                     onUpdate={(l: RouteLeg) => updateLeg(route.id, l)}
                     onDelete={() => deleteLeg(route.id, leg.id)}
                     onMoveUp={() => moveLeg(route.id, leg.id, 'up')}

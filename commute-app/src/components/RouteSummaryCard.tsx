@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import type { CommuteRoute, YouBikeLeg, TrainLeg } from '../types/route'
+import type { CommuteRoute, YouBikeLeg, TrainLeg, BusLeg, RouteLeg } from '../types/route'
 import { useRouteStore } from '../store/routeStore'
 import { YouBikeLegSummary } from './YouBikeLegSummary'
 import { TrainLegSummary } from './TrainLegSummary'
+import { BusLegSummary } from './BusLegSummary'
 
 interface Props {
   route: CommuteRoute
@@ -24,6 +25,7 @@ export function RouteSummaryCard({ route, index }: Props) {
   const hasLegs = route.legs.length > 0
   const youbikeCount = route.legs.filter((l) => l.kind === 'youbike').length
   const trainCount = route.legs.filter((l) => l.kind === 'train').length
+  const busCount = route.legs.filter((l) => l.kind === 'bus').length
 
   return (
     <article className="bg-paper-deep border border-rule shadow-card relative">
@@ -44,6 +46,12 @@ export function RouteSummaryCard({ route, index }: Props) {
             <span className="flex items-center gap-1 text-paper">
               <span className="text-cobalt">●</span>
               {trainCount}× rail
+            </span>
+          )}
+          {busCount > 0 && (
+            <span className="flex items-center gap-1 text-paper">
+              <span className="text-marigold">●</span>
+              {busCount}× bus
             </span>
           )}
           {!hasLegs && <span className="opacity-60">empty</span>}
@@ -132,11 +140,9 @@ export function RouteSummaryCard({ route, index }: Props) {
         <div className="border-t border-rule-soft animate-slide-in">
           {route.legs.map((leg, i) => (
             <div key={leg.id} className={i > 0 ? 'border-t border-rule-soft' : ''}>
-              {leg.kind === 'youbike' ? (
-                <YouBikeLegSummary leg={leg as YouBikeLeg} />
-              ) : (
-                <TrainLegSummary leg={leg as TrainLeg} />
-              )}
+              {leg.kind === 'youbike' && <YouBikeLegSummary leg={leg} />}
+              {leg.kind === 'train' && <TrainLegSummary leg={leg} />}
+              {leg.kind === 'bus' && <BusLegSummary leg={leg} />}
             </div>
           ))}
         </div>
@@ -145,7 +151,7 @@ export function RouteSummaryCard({ route, index }: Props) {
   )
 }
 
-function LegChip({ leg }: { leg: YouBikeLeg | TrainLeg }) {
+function LegChip({ leg }: { leg: RouteLeg }) {
   if (leg.kind === 'youbike') {
     const yb = leg as YouBikeLeg
     return (
@@ -157,13 +163,28 @@ function LegChip({ leg }: { leg: YouBikeLeg | TrainLeg }) {
       </span>
     )
   }
-  const tr = leg as TrainLeg
-  return (
-    <span className="inline-flex items-center gap-1 text-cobalt">
-      <span className="font-display italic">鐵</span>
-      <span className="text-ink truncate max-w-[8rem]">
-        {tr.fromStationName ? `${tr.fromStationName}→${tr.toStationName ?? '?'}` : '—'}
+  if (leg.kind === 'train') {
+    const tr = leg as TrainLeg
+    return (
+      <span className="inline-flex items-center gap-1 text-cobalt">
+        <span className="font-display italic">鐵</span>
+        <span className="text-ink truncate max-w-[8rem]">
+          {tr.fromStationName ? `${tr.fromStationName}→${tr.toStationName ?? '?'}` : '—'}
+        </span>
       </span>
+    )
+  }
+  const bs = leg as BusLeg
+  const label = bs.fromStationName
+    ? `${bs.fromStationName}→${bs.toStationName ?? '?'}`
+    : '—'
+  return (
+    <span className="inline-flex items-center gap-1 text-marigold-deep">
+      <span className="font-display italic">公</span>
+      <span className="text-ink truncate max-w-[10rem]">{label}</span>
+      {(bs.routes ?? []).length > 0 && (
+        <span className="text-ink-dim">·{(bs.routes ?? []).length}</span>
+      )}
     </span>
   )
 }

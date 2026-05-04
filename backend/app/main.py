@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
+from app.routers import bus as bus_router
 from app.routers import trains as trains_router
 from app.routers import weather as weather_router
 from app.routers import youbike as youbike_router
@@ -43,6 +44,7 @@ app.add_middleware(
 
 app.include_router(youbike_router.router)
 app.include_router(trains_router.router)
+app.include_router(bus_router.router)
 app.include_router(weather_router.router)
 
 

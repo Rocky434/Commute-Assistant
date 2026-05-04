@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { persist, type PersistOptions } from 'zustand/middleware'
 import type { CommuteRoute, RouteLeg } from '../types/route'
 
 interface Location {
@@ -14,6 +14,9 @@ function deriveWeatherCoords(
   for (const leg of legs) {
     if (leg.kind === 'youbike' && leg.stationLat !== null && leg.stationLng !== null) {
       return { weatherLat: leg.stationLat, weatherLng: leg.stationLng }
+    }
+    if (leg.kind === 'bus' && leg.fromLat !== null && leg.fromLng !== null) {
+      return { weatherLat: leg.fromLat, weatherLng: leg.fromLng }
     }
   }
   return { weatherLat: null, weatherLng: null }
@@ -128,7 +131,44 @@ export const useRouteStore = create<RouteStore>()(
     }),
     {
       name: 'commute-routes',
+      version: 2,
       partialize: (s) => ({ routes: s.routes, activeRouteId: s.activeRouteId }),
-    },
+      // v1 → v2: bus leg schema switched from a single route (routeUid/routeName/
+      // direction/destination) to a `routes` array. Carry any old single-route
+      // selection forward as a one-element array; otherwise initialise empty.
+      migrate: (persisted) => {
+        const state = (persisted ?? {}) as { routes?: CommuteRoute[]; activeRouteId?: string | null }
+        const routes: CommuteRoute[] = Array.isArray(state.routes)
+          ? state.routes.map((r) => ({ ...r, legs: r.legs.map(migrateLeg) }))
+          : []
+        return { routes, activeRouteId: state.activeRouteId ?? null }
+      },
+    } satisfies PersistOptions<RouteStore, { routes: CommuteRoute[]; activeRouteId: string | null }>,
   ),
 )
+
+interface LegacyBusLeg {
+  kind: 'bus'
+  routeUid?: string | null
+  routeName?: string | null
+  direction?: number | null
+  destination?: string | null
+  routes?: unknown
+  [key: string]: unknown
+}
+
+function migrateLeg(leg: RouteLeg | LegacyBusLeg): RouteLeg {
+  if (leg.kind !== 'bus') return leg as RouteLeg
+  const bus = leg as LegacyBusLeg
+  if (Array.isArray(bus.routes)) return leg as RouteLeg
+  const routes = bus.routeUid && bus.routeName
+    ? [{
+        routeUid: bus.routeUid,
+        routeName: bus.routeName,
+        direction: bus.direction ?? 0,
+        destination: bus.destination ?? '',
+      }]
+    : []
+  const { routeUid: _ru, routeName: _rn, direction: _d, destination: _de, ...rest } = bus
+  return { ...rest, routes } as RouteLeg
+}
