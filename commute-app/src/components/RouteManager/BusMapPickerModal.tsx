@@ -1,19 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { GoogleMap } from '@react-google-maps/api'
+import { CircleMarker, MapContainer, TileLayer } from 'react-leaflet'
 import type { BusCity, BusRouteBetween, BusStation } from '../../types/bus'
 import { fetchAllBusStops, fetchBusCities, fetchRoutesBetween } from '../../services/api'
 import { Modal } from '../Modal'
-import { useBusStopMarkers } from '../Map/useBusStopMarkers'
+import {
+  MapBoundsObserver,
+  MapFocus,
+  OSM_ATTRIBUTION,
+  OSM_TILE_URL,
+  isInsideBounds,
+  type MapBounds,
+  type MapCoordinates,
+} from '../Map/leafletMap'
 
-const DEFAULT_CENTER = { lat: 25.0478, lng: 121.517 }
-const MAP_OPTIONS: google.maps.MapOptions = {
-  disableDefaultUI: true,
-  zoomControl: true,
-  clickableIcons: false,
-}
+const DEFAULT_CENTER: MapCoordinates = { lat: 25.0478, lng: 121.517 }
 const VIEWPORT_LIMIT = 600
-
-interface Bounds { north: number; south: number; east: number; west: number }
 
 export interface BusMapPickResult {
   city: string
@@ -65,26 +66,13 @@ export function BusMapPickerModal({ initialCity, userLocation, onSelect, onClose
   }, [city])
 
   // ---- Map / selection --------------------------------------------------
-  const [map, setMap] = useState<google.maps.Map | null>(null)
-  const [bounds, setBounds] = useState<Bounds | null>(null)
+  const [bounds, setBounds] = useState<MapBounds | null>(null)
   const [from, setFrom] = useState<BusStation | null>(null)
   const [to, setTo] = useState<BusStation | null>(null)
 
-  const handleIdle = useCallback(() => {
-    if (!map) return
-    const b = map.getBounds()
-    if (!b) return
-    const ne = b.getNorthEast()
-    const sw = b.getSouthWest()
-    setBounds({ north: ne.lat(), south: sw.lat(), east: ne.lng(), west: sw.lng() })
-  }, [map])
-
   const visibleStops = useMemo(() => {
     if (!bounds) return []
-    const inView = allStops.filter(
-      (s) => s.lat <= bounds.north && s.lat >= bounds.south &&
-             s.lng <= bounds.east && s.lng >= bounds.west,
-    )
+    const inView = allStops.filter((station) => isInsideBounds(station, bounds))
     return inView.length > VIEWPORT_LIMIT ? [] : inView
   }, [allStops, bounds])
 
@@ -98,25 +86,19 @@ export function BusMapPickerModal({ initialCity, userLocation, onSelect, onClose
     setTo(station)
   }, [from, to])
 
-  useBusStopMarkers({
-    map,
-    stations: visibleStops,
-    fromId: from?.stationId ?? null,
-    toId: to?.stationId ?? null,
-    onMarkerClick: handleStopClick,
-  })
+  const focusCenter = useMemo<MapCoordinates>(() => {
+    if (!city || allStops.length === 0) return DEFAULT_CENTER
+    return userLocation && isInside(userLocation, allStops)
+      ? userLocation
+      : { lat: allStops[0].lat, lng: allStops[0].lng }
+  }, [allStops, city, userLocation])
 
-  const initialCenter = useRef<google.maps.LatLngLiteral>(DEFAULT_CENTER)
-  useEffect(() => {
-    if (!map || !city) return
-    if (allStops.length > 0) {
-      const target = userLocation && isInside(userLocation, allStops)
-        ? userLocation
-        : { lat: allStops[0].lat, lng: allStops[0].lng }
-      map.panTo(target)
-      map.setZoom(15)
-    }
-  }, [map, city, allStops, userLocation])
+  const markerStops = useMemo(() => {
+    const byId = new Map(visibleStops.map((station) => [station.stationId, station]))
+    if (from) byId.set(from.stationId, from)
+    if (to) byId.set(to.stationId, to)
+    return [...byId.values()]
+  }, [from, to, visibleStops])
 
   // ---- Auto-import on second stop pick ----------------------------------
   // Once both stops are chosen we fetch matching routes and, on success,
@@ -227,15 +209,35 @@ export function BusMapPickerModal({ initialCity, userLocation, onSelect, onClose
                   zoom in 放大以顯示站牌
                 </div>
               )}
-              <GoogleMap
-                mapContainerClassName="absolute inset-0"
-                center={initialCenter.current}
+              <MapContainer
+                className="absolute inset-0"
+                center={[DEFAULT_CENTER.lat, DEFAULT_CENTER.lng]}
                 zoom={15}
-                options={MAP_OPTIONS}
-                onLoad={setMap}
-                onUnmount={() => setMap(null)}
-                onIdle={handleIdle}
-              />
+              >
+                <TileLayer attribution={OSM_ATTRIBUTION} url={OSM_TILE_URL} />
+                <MapFocus center={focusCenter} />
+                <MapBoundsObserver onChange={setBounds} />
+                {markerStops.map((station) => {
+                  const role = station.stationId === from?.stationId
+                    ? 'from'
+                    : station.stationId === to?.stationId ? 'to' : 'idle'
+                  const fillColor = role === 'from' ? '#2a6940' : role === 'to' ? '#c83a1f' : '#b07410'
+                  return (
+                    <CircleMarker
+                      key={station.stationId}
+                      center={[station.lat, station.lng]}
+                      radius={role === 'idle' ? 5 : 9}
+                      pathOptions={{
+                        color: role === 'idle' ? '#7a4f08' : '#1d1815',
+                        fillColor,
+                        fillOpacity: 0.9,
+                        weight: role === 'idle' ? 1 : 1.5,
+                      }}
+                      eventHandlers={{ click: () => handleStopClick(station) }}
+                    />
+                  )
+                })}
+              </MapContainer>
             </div>
 
             {/* Status panel — shown only while loading / on empty / on error.
@@ -331,10 +333,9 @@ function isInside(loc: { lat: number; lng: number }, stops: BusStation[]): boole
   return loc.lat >= minLat && loc.lat <= maxLat && loc.lng >= minLng && loc.lng <= maxLng
 }
 
-function hasAnyInView(stops: BusStation[], bounds: Bounds): boolean {
+function hasAnyInView(stops: BusStation[], bounds: MapBounds): boolean {
   for (const s of stops) {
-    if (s.lat <= bounds.north && s.lat >= bounds.south &&
-        s.lng <= bounds.east && s.lng >= bounds.west) {
+    if (isInsideBounds(s, bounds)) {
       return true
     }
   }

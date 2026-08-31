@@ -8,6 +8,44 @@ html, body, #root {
   padding: 0;
 }
 
+/* Capacitor / mobile safe-area integration */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+html {
+  /* prevent overscroll bounce + iOS rubber-band */
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  /* honour notch / status-bar / nav-bar inset */
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+  /* disable iOS tap highlight + double-tap zoom */
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* Long-press text-selection feels foreign in a native shell.
+   Allow it inside inputs/textareas only. */
+.capacitor-native body {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.capacitor-native input,
+.capacitor-native textarea,
+.capacitor-native [contenteditable='true'] {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
 /* Paper grain baked into body background — no overlay element, no fixed
    attachment, so nothing competes with map canvases / iframes for the
    compositing layer. */
@@ -22,6 +60,38 @@ body {
   font-feature-settings: 'ss01', 'ss02', 'cv11';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Leaflet map surfaces inherit the app's paper-and-ink visual language. */
+.leaflet-container {
+  background: #d9d0b7;
+  font-family: 'Noto Sans TC', system-ui, sans-serif;
+}
+.leaflet-control-zoom a,
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  border-radius: 0;
+}
+.leaflet-control-zoom a {
+  background: #f1e8d0;
+  color: #181311;
+  border-color: #c9bb96;
+}
+.leaflet-control-zoom a:hover {
+  background: #e8dcc0;
+  color: #c83a1f;
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: #f1e8d0;
+  color: #181311;
+  box-shadow: 0 3px 14px rgba(29, 24, 21, 0.2);
+}
+.leaflet-popup-content {
+  margin: 12px 14px;
+}
+.leaflet-container a.leaflet-popup-close-button {
+  color: #5a4d42;
 }
 
 /* Custom scrollbar — paper themed */
@@ -86,6 +156,22 @@ body {
     @apply inline-flex items-center justify-center rounded-full font-mono font-bold uppercase tracking-wider text-vermillion;
     border: 1.5px solid currentColor;
     text-shadow: 0 0 0.4px currentColor;
+  }
+}
+
+/* On small screens, modals always go full-screen regardless of the
+   panelClassName the caller provided (e.g. h-[80vh], max-w-2xl). */
+@media (max-width: 639px) {
+  .modal-overlay {
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+  }
+  .modal-panel {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    border-width: 0 !important;
   }
 }
 

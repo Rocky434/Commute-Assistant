@@ -3,8 +3,11 @@ import type { TrainService, TrainStation } from '../types/train'
 import type { WeatherData } from '../types/weather'
 import type { BusCity, BusRouteBetween, BusStation } from '../types/bus'
 
+const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
+
 async function get<T>(path: string, params?: Record<string, string | number>): Promise<T> {
-  const url = new URL(path, window.location.origin)
+  const base = API_BASE || window.location.origin
+  const url = new URL(path, base.endsWith('/') ? base : base + '/')
   if (params) {
     for (const [k, v] of Object.entries(params)) {
       url.searchParams.set(k, String(v))

@@ -1,19 +1,20 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
-import { GoogleMap, InfoWindow } from '@react-google-maps/api'
+import { CircleMarker, MapContainer, Popup, TileLayer } from 'react-leaflet'
+import { useMemo, useRef, useState } from 'react'
 import type { YoubikeStation } from '../../types/youbike'
+import { getAvailabilityTier } from '../../types/youbike'
 import { useYoubikeStations } from '../../hooks/useYoubikeStations'
-import { useYoubikeMarkers } from '../Map/useYoubikeMarkers'
 import { haversineDistance } from '../Map/markerUtils'
+import {
+  MapBoundsObserver,
+  OSM_ATTRIBUTION,
+  OSM_TILE_URL,
+  isInsideBounds,
+  type MapBounds,
+  type MapCoordinates,
+} from '../Map/leafletMap'
 import { Modal } from '../Modal'
 
-const DEFAULT_CENTER = { lat: 25.0478, lng: 121.517 }
-const MAP_OPTIONS: google.maps.MapOptions = {
-  disableDefaultUI: true,
-  zoomControl: true,
-  clickableIcons: false,
-}
-
-interface Bounds { north: number; south: number; east: number; west: number }
+const DEFAULT_CENTER: MapCoordinates = { lat: 25.0478, lng: 121.517 }
 
 interface Props {
   legMode: 'rent' | 'return'
@@ -24,42 +25,16 @@ interface Props {
 
 export function StationPicker({ legMode, userLocation, onSelect, onClose }: Props) {
   const [tab, setTab] = useState<'map' | 'list'>('map')
-  const [map, setMap] = useState<google.maps.Map | null>(null)
-  const [selectedStation, setSelectedStation] = useState<YoubikeStation | null>(null)
-  const [infoPos, setInfoPos] = useState<google.maps.LatLngLiteral | null>(null)
   const [query, setQuery] = useState('')
-  const [bounds, setBounds] = useState<Bounds | null>(null)
+  const [bounds, setBounds] = useState<MapBounds | null>(null)
 
   const { stations: allStations } = useYoubikeStations({})
   const initialCenter = useRef(userLocation ?? DEFAULT_CENTER)
 
-  const handleIdle = useCallback(() => {
-    if (!map) return
-    const b = map.getBounds()
-    if (!b) return
-    const ne = b.getNorthEast()
-    const sw = b.getSouthWest()
-    setBounds({ north: ne.lat(), south: sw.lat(), east: ne.lng(), west: sw.lng() })
-  }, [map])
-
   const visibleStations = useMemo(() => {
     if (!bounds) return allStations
-    return allStations.filter(
-      (s) => s.lat <= bounds.north && s.lat >= bounds.south && s.lng <= bounds.east && s.lng >= bounds.west,
-    )
+    return allStations.filter((station) => isInsideBounds(station, bounds))
   }, [allStations, bounds])
-
-  const handleMarkerClick = useCallback((station: YoubikeStation) => {
-    setSelectedStation(station)
-    setInfoPos({ lat: station.lat, lng: station.lng })
-  }, [])
-
-  useYoubikeMarkers({
-    map: tab === 'map' ? map : null,
-    stations: visibleStations,
-    mode: legMode,
-    onMarkerClick: handleMarkerClick,
-  })
 
   const listStations = useMemo(() => {
     const loc = userLocation ?? null
@@ -106,33 +81,42 @@ export function StationPicker({ legMode, userLocation, onSelect, onClose }: Prop
 
         {tab === 'map' && (
           <div className="flex-1 relative z-0 min-h-0">
-            <GoogleMap
-              mapContainerClassName="absolute inset-0"
-              center={initialCenter.current}
+            <MapContainer
+              className="absolute inset-0"
+              center={[initialCenter.current.lat, initialCenter.current.lng]}
               zoom={16}
-              options={MAP_OPTIONS}
-              onLoad={setMap}
-              onUnmount={() => setMap(null)}
-              onIdle={handleIdle}
             >
-              {selectedStation && infoPos && (
-                <InfoWindow position={infoPos} onCloseClick={() => setSelectedStation(null)}>
-                  <div className="text-sm" style={{ fontFamily: '"Noto Sans TC", system-ui, sans-serif' }}>
-                    <p className="font-semibold mb-1" style={{ color: '#181311' }}>{selectedStation.name}</p>
-                    <p style={{ color: '#3a322d' }}>
-                      🚲 {selectedStation.bikes} 可借　🅿️ {selectedStation.slots} 可還
-                    </p>
-                    <button
-                      onClick={() => { onSelect(selectedStation); onClose() }}
-                      className="mt-2 w-full text-xs font-mono uppercase tracking-widest px-3 py-1.5"
-                      style={{ background: '#c83a1f', color: '#f1e8d0' }}
-                    >
-                      選擇此站 ›
-                    </button>
-                  </div>
-                </InfoWindow>
-              )}
-            </GoogleMap>
+              <TileLayer attribution={OSM_ATTRIBUTION} url={OSM_TILE_URL} />
+              <MapBoundsObserver onChange={setBounds} />
+              {visibleStations.map((station) => {
+                const tier = getAvailabilityTier(legMode === 'rent' ? station.bikes : station.slots)
+                const color = tier === 'green' ? '#2a6940' : tier === 'yellow' ? '#b07410' : '#c83a1f'
+                return (
+                  <CircleMarker
+                    key={station.id}
+                    center={[station.lat, station.lng]}
+                    radius={7}
+                    pathOptions={{ color: '#1d1815', fillColor: color, fillOpacity: 0.9, weight: 1.5 }}
+                  >
+                    <Popup>
+                      <div className="text-sm" style={{ fontFamily: '"Noto Sans TC", system-ui, sans-serif' }}>
+                        <p className="font-semibold mb-1" style={{ color: '#181311' }}>{station.name}</p>
+                        <p style={{ color: '#3a322d' }}>
+                          🚲 {station.bikes} 可借　🅿️ {station.slots} 可還
+                        </p>
+                        <button
+                          onClick={() => { onSelect(station); onClose() }}
+                          className="mt-2 w-full text-xs font-mono uppercase tracking-widest px-3 py-1.5"
+                          style={{ background: '#c83a1f', color: '#f1e8d0' }}
+                        >
+                          選擇此站 ›
+                        </button>
+                      </div>
+                    </Popup>
+                  </CircleMarker>
+                )
+              })}
+            </MapContainer>
           </div>
         )}
 

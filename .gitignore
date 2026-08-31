@@ -1,5 +1,18 @@
 # Environment files (secrets)
-.env
+**/.env*
+!**/.env.example
+
+# Credentials, certificates and Android signing material
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+**/local.properties
+
+# Capacitor regenerates this from the web build. Never commit built frontend assets.
+commute-app/android/app/src/main/assets/public/
 
 # Python
 __pycache__/

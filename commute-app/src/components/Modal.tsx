@@ -11,7 +11,7 @@ interface Props {
 /**
  * Renders into document.body via portal so the modal is not constrained by
  * any ancestor's transform / overflow / stacking context. This is essential
- * for Google Maps inside the modal — a transformed ancestor would change the
+ * for Leaflet maps inside the modal — a transformed ancestor would change the
  * containing block of the map's internally-fixed elements and visually push
  * the map under the rest of the UI.
  */
@@ -31,13 +31,13 @@ export function Modal({ onClose, children, panelClassName = 'max-w-2xl h-[80vh]'
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[1000] flex items-center justify-center bg-ink/70 p-4"
+      className="modal-overlay fixed inset-0 z-[1000] flex items-stretch sm:items-center justify-center bg-ink/70 p-0 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
     >
       <div
-        className={`bg-paper border-2 border-rule shadow-2xl w-full flex flex-col overflow-hidden animate-fade-in ${panelClassName}`}
+        className={`modal-panel bg-paper shadow-2xl w-full flex flex-col overflow-hidden animate-fade-in border-rule sm:border-2 ${panelClassName}`}
       >
         {children}
       </div>

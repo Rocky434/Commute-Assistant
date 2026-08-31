@@ -23,8 +23,8 @@ Each route consists of multiple legs (YouBike or train). The app focuses on real
 - React (Vite + TypeScript)
 - Tailwind CSS
 - Zustand (state management)
-- Google Maps JavaScript API
-- @react-google-maps/api
+- Leaflet
+- OpenStreetMap tiles
 
 ### Backend
 
@@ -92,7 +92,7 @@ npm run lint
 
 ## Map Implementation
 
-The application renders maps using Google Maps.
+The application renders maps using Leaflet with OpenStreetMap tiles.
 
 ### Goals
 
@@ -168,16 +168,14 @@ Frontend must NOT call external APIs directly.
 
 ### API Key Management
 
-- Store Google Maps API key in environment variables
-- Restrict key usage:
-  - HTTP referrer restrictions
-  - quota limits
+- Do not add map-provider API keys to the frontend
+- Keep the required OpenStreetMap attribution visible
 
 ---
 
 ### Constraints
 
-- Do not cache Google Maps tiles or map data
+- Do not cache map tiles or map-provider data
 - Always render YouBike data on top of the map
 - Do not imply official partnership with map or data providers
 
@@ -189,7 +187,7 @@ Frontend must NOT call external APIs directly.
 
 - Mode: `rent` / `return`
 - Nearby station list (distance-based)
-- Map selection via Google Maps
+- Map selection via Leaflet and OpenStreetMap
 - Marker color by availability
 - Click marker to view station details
 - Refresh interval: 20s
